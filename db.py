@@ -1,9 +1,15 @@
+from pathlib import Path
+
 import duckdb
 import pandas as pd
 
 
 def create_connection() -> duckdb.DuckDBPyConnection:
     return duckdb.connect(database=":memory:")
+
+
+def load_sample_dataframe(sample_path: str | Path) -> pd.DataFrame:
+    return pd.read_csv(sample_path)
 
 
 def load_csv_as_table(
