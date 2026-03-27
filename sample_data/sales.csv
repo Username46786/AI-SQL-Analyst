@@ -1,0 +1,37 @@
+order_id,order_date,customer_id,region,state,category,sales
+1001,2025-01-03,C001,West,CA,Technology,1200
+1002,2025-01-07,C002,South,TX,Furniture,650
+1003,2025-01-10,C003,East,NY,Office Supplies,220
+1004,2025-01-12,C004,West,WA,Technology,980
+1005,2025-01-18,C005,Central,IL,Furniture,430
+1006,2025-01-22,C006,South,FL,Office Supplies,310
+1007,2025-02-02,C007,East,MA,Technology,1400
+1008,2025-02-05,C008,West,CA,Furniture,760
+1009,2025-02-11,C009,Central,OH,Office Supplies,280
+1010,2025-02-15,C010,South,GA,Technology,890
+1011,2025-02-20,C011,West,OR,Office Supplies,330
+1012,2025-02-26,C012,East,PA,Furniture,540
+1013,2025-03-03,C013,Central,MI,Technology,1110
+1014,2025-03-07,C014,West,CA,Technology,1560
+1015,2025-03-09,C015,South,TX,Office Supplies,295
+1016,2025-03-14,C016,East,NJ,Furniture,710
+1017,2025-03-19,C017,West,AZ,Technology,870
+1018,2025-03-25,C018,Central,MO,Office Supplies,260
+1019,2025-04-02,C019,South,NC,Furniture,620
+1020,2025-04-06,C020,East,NY,Technology,1340
+1021,2025-04-09,C021,West,CA,Office Supplies,410
+1022,2025-04-13,C022,Central,WI,Furniture,575
+1023,2025-04-18,C023,South,FL,Technology,990
+1024,2025-04-24,C024,East,VA,Office Supplies,340
+1025,2025-05-01,C025,West,WA,Furniture,815
+1026,2025-05-05,C026,Central,IL,Technology,1250
+1027,2025-05-08,C027,South,TX,Office Supplies,305
+1028,2025-05-14,C028,East,PA,Technology,1185
+1029,2025-05-20,C029,West,NV,Furniture,690
+1030,2025-05-27,C030,Central,OH,Office Supplies,275
+1031,2025-06-04,C031,South,GA,Technology,1025
+1032,2025-06-09,C032,East,MA,Furniture,745
+1033,2025-06-12,C033,West,CA,Technology,1625
+1034,2025-06-17,C034,Central,MI,Office Supplies,320
+1035,2025-06-23,C035,South,FL,Furniture,680
+1036,2025-06-28,C036,East,NY,Technology,1450
