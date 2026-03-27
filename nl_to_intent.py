@@ -7,6 +7,7 @@ class IntentResult:
     intent: str
     params: dict = field(default_factory=dict)
     message: str = ""
+    suggestions: list[str] = field(default_factory=list)
 
 
 def _normalize_columns(columns: list[str]) -> set[str]:
@@ -26,12 +27,32 @@ def _contains_any(text: str, keywords: list[str]) -> bool:
     return any(keyword in text for keyword in keywords)
 
 
+def suggest_supported_questions(columns: list[str]) -> list[str]:
+    known_columns = _normalize_columns(columns)
+    suggestions: list[str] = []
+
+    if _has_columns(known_columns, ["region", "sales"]):
+        suggestions.append("Which region is generating the most revenue right now?")
+    if _has_columns(known_columns, ["order_date", "sales"]):
+        suggestions.append("How is monthly sales trending over time?")
+    if _has_columns(known_columns, ["category", "sales"]):
+        suggestions.append("Which 5 categories contribute the most total sales?")
+        suggestions.append("What is the average order value by category?")
+    if _has_columns(known_columns, ["state", "customer_id"]):
+        suggestions.append("How many customers do we have in each state?")
+    if _has_columns(known_columns, ["region", "sales"]):
+        suggestions.append("Show me recent sales records for the West region.")
+
+    return suggestions[:6]
+
+
 def classify_question(question: str, columns: list[str]) -> IntentResult:
     text = (question or "").strip().lower()
     if not text:
         return IntentResult(
             intent="unsupported",
             message="Enter a business question to analyze the dataset.",
+            suggestions=suggest_supported_questions(columns),
         )
 
     known_columns = _normalize_columns(columns)
@@ -140,7 +161,7 @@ def classify_question(question: str, columns: list[str]) -> IntentResult:
     return IntentResult(
         intent="unsupported",
         message=(
-            "This question is outside the supported deterministic intents. Try one of the sample prompts or ask about "
-            "top performers, grouped averages, counts by dimension, filtered rows, or monthly trends."
+            "That question is outside the current supported patterns, so I did not generate SQL for it. Try one of the supported questions below."
         ),
+        suggestions=suggest_supported_questions(columns),
     )

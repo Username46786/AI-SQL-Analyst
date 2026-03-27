@@ -5,7 +5,7 @@ import streamlit as st
 
 from db import create_connection, get_dataset_summary, load_dataframe_as_table, load_sample_dataframe
 from executor import run_query
-from nl_to_intent import classify_question
+from nl_to_intent import classify_question, suggest_supported_questions
 from sql_templates import build_sql_template
 from visualizer import create_chart
 
@@ -19,11 +19,11 @@ st.set_page_config(
 
 SAMPLE_PATH = Path("sample_data") / "sales.csv"
 EXAMPLE_QUESTIONS = [
-    "Which region drives the most revenue?",
-    "What is the monthly sales trend?",
-    "Top 5 categories by sales",
-    "Average order value by category",
-    "Count customers by state",
+    "Which region is generating the most revenue?",
+    "How is monthly sales trending over time?",
+    "Which 5 categories contribute the most total sales?",
+    "What is the average order value by category?",
+    "How many customers do we have in each state?",
     "Which segment performs best?",
 ]
 
@@ -100,9 +100,9 @@ def render_dataset_overview(summary: dict) -> None:
         st.dataframe(summary["schema"], use_container_width=True, hide_index=True)
 
 
-def build_explanation(intent: str, result_df: pd.DataFrame) -> str:
+def build_what_this_shows(intent: str, result_df: pd.DataFrame) -> str:
     if result_df.empty:
-        return "The query completed, but it returned no matching rows."
+        return "The query completed successfully, but there were no matching rows in the dataset for this question."
 
     first_row = result_df.iloc[0]
 
@@ -124,6 +124,48 @@ def build_explanation(intent: str, result_df: pd.DataFrame) -> str:
         return f"The filtered view returns {len(result_df):,} matching rows for quick inspection."
 
     return "The analysis completed successfully."
+
+
+def build_how_sql_answered(intent: str, sql: str, result_df: pd.DataFrame) -> str:
+    if intent == "top_n_by_metric":
+        return "The SQL grouped rows by the requested dimension, summed the metric, sorted the results from highest to lowest, and applied a limit to return the top performers."
+
+    if intent == "group_aggregate":
+        return "The SQL grouped the dataset by the requested business dimension and used an aggregate calculation to compare average performance across groups."
+
+    if intent == "time_trend":
+        return "The SQL truncated the date column to month level, aggregated sales within each month, and ordered the results chronologically to create a trend series."
+
+    if intent == "count_by_dimension":
+        return "The SQL grouped the dataset by the requested dimension and counted records for each group so the largest concentration appears first."
+
+    if intent == "simple_filter":
+        return "The SQL filtered the `data` table to matching rows only and returned a compact result set for quick review."
+
+    return f"The SQL used a deterministic template against the `data` table and returned {len(result_df):,} rows."
+
+
+def render_supported_questions(summary: dict) -> None:
+    st.subheader("Supported Questions")
+    st.caption("These are deterministic question patterns the app can answer reliably.")
+    filtered_prompts = suggest_supported_questions(summary["columns"])
+
+    support_cols = st.columns(2)
+    for index, prompt in enumerate(filtered_prompts):
+        with support_cols[index % 2]:
+            st.markdown(f"- {prompt}")
+
+
+def render_fallback(intent_result) -> None:
+    st.warning(intent_result.message)
+    if intent_result.suggestions:
+        st.markdown("**Try one of these supported questions instead:**")
+        suggestion_cols = st.columns(2)
+        for index, prompt in enumerate(intent_result.suggestions[:6]):
+            with suggestion_cols[index % 2]:
+                if st.button(prompt, key=f"suggestion_{index}", use_container_width=True):
+                    st.session_state.question = prompt
+                    st.rerun()
 
 
 def main() -> None:
@@ -148,7 +190,7 @@ def main() -> None:
         st.header("Data Source")
         uploaded_file = st.file_uploader("Upload CSV", type=["csv"])
         st.caption("DuckDB query engine with deterministic SQL templates")
-        st.markdown("**Sample questions**")
+        st.markdown("**Example prompts**")
         for example in EXAMPLE_QUESTIONS:
             if st.button(example, use_container_width=True):
                 st.session_state.question = example
@@ -169,18 +211,19 @@ def main() -> None:
         st.caption("Ask about revenue, sales, customers, categories, states, or monthly trends using natural language.")
 
     render_dataset_overview(summary)
+    render_supported_questions(summary)
 
     st.subheader("Ask In Natural Language")
     question = st.text_input(
         "Business question",
         key="question",
-        placeholder="Example: Which region drives the most revenue?",
+        placeholder="Example: Which region is generating the most revenue?",
     )
 
     intent_result = classify_question(question, summary["columns"])
 
     if intent_result.intent == "unsupported":
-        st.warning(intent_result.message)
+        render_fallback(intent_result)
         return
 
     template = build_sql_template(intent_result.intent, intent_result.params)
@@ -200,7 +243,10 @@ def main() -> None:
         return
 
     figure = create_chart(template.chart_type, query_result.dataframe, question)
-    explanation = build_explanation(intent_result.intent, query_result.dataframe)
+    what_this_shows = build_what_this_shows(intent_result.intent, query_result.dataframe)
+    how_sql_answered = build_how_sql_answered(
+        intent_result.intent, template.sql, query_result.dataframe
+    )
 
     st.markdown("**Result table**")
     st.dataframe(query_result.dataframe, use_container_width=True, hide_index=True)
@@ -211,8 +257,13 @@ def main() -> None:
     else:
         st.info("No chart available for this result.")
 
-    st.markdown("**Explanation**")
-    st.write(explanation)
+    explanation_cols = st.columns(2)
+    with explanation_cols[0]:
+        st.markdown("**What this shows**")
+        st.write(what_this_shows)
+    with explanation_cols[1]:
+        st.markdown("**How the SQL answered it**")
+        st.write(how_sql_answered)
 
 
 if __name__ == "__main__":
